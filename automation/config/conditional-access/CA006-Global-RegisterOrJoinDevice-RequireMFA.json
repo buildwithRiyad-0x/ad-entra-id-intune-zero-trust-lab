@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Devices", "license": "AAD_PREMIUM", "mitre": "T1098.005 Device Registration", "intent": "User action: registering / joining a device requires MFA (device setting 'Require MFA to register or join devices' must be No)." },
+  "displayName": "CA006-Global-RegisterOrJoinDevice-RequireMFA",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeUsers": ["All"], "excludeGroups": ["{{EXCLUDE_GROUP}}"], "excludeRoles": ["{{SYNC_ROLES}}"] }, "applications": { "includeApplications": [], "includeUserActions": ["urn:user:registerdevice"] }, "clientAppTypes": ["all"] },
+  "grantControls": { "operator": "OR", "builtInControls": ["mfa"] }
+}

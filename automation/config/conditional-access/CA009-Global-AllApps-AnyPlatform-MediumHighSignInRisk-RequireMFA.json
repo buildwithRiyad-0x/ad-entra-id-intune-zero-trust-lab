@@ -1,0 +1,8 @@
+{
+  "_meta": { "pillar": "Identity", "license": "AAD_PREMIUM_P2", "mitre": "T1110 Brute Force / T1539 Steal Web Session Cookie", "intent": "Identity Protection: medium or high sign-in risk -> MFA, every time." },
+  "displayName": "CA009-Global-AllApps-AnyPlatform-MediumHighSignInRisk-RequireMFA",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeUsers": ["All"], "excludeGroups": ["{{EXCLUDE_GROUP}}"], "excludeRoles": ["{{SYNC_ROLES}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["all"], "signInRiskLevels": ["high", "medium"] },
+  "grantControls": { "operator": "OR", "builtInControls": ["mfa"] },
+  "sessionControls": { "signInFrequency": { "isEnabled": true, "frequencyInterval": "everyTime", "authenticationType": "primaryAndSecondaryAuthentication" } }
+}

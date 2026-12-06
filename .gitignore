@@ -1,0 +1,21 @@
+# Runtime output (automation)
+logs/
+automation/reports/*
+!automation/reports/README.md
+testResults.xml
+
+# Secrets - never commit
+secrets/
+*.secret.*
+*.pfx
+*.key
+.env
+
+# Raw evidence (keep curated evidence in automation/evidence)
+automation/exports/gpo/
+
+# Editors / OS
+.vscode/
+*.code-workspace
+Thumbs.db
+.DS_Store

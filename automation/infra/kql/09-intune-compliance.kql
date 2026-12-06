@@ -1,0 +1,5 @@
+// Intune device compliance (requires Intune diagnostic settings -> DeviceComplianceOrg)
+IntuneDeviceComplianceOrg
+| where TimeGenerated > ago(1d)
+| summarize arg_max(TimeGenerated, *) by DeviceId
+| summarize Devices = count() by ComplianceState, OS

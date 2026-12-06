@@ -1,0 +1,6 @@
+// Zero Trust device signal: share of sign-ins from compliant / hybrid joined devices
+SigninLogs
+| where TimeGenerated > ago(7d)
+| extend TrustType = tostring(DeviceDetail.trustType), Compliant = tostring(DeviceDetail.isCompliant), Managed = tostring(DeviceDetail.isManaged)
+| summarize SignIns = count() by TrustType, Compliant, Managed
+| order by SignIns desc

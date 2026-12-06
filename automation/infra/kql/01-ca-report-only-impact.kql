@@ -1,0 +1,9 @@
+// Impact of report-only Conditional Access policies before enforcing them (last 7 days)
+// reportOnlyFailure = the user WOULD have been blocked / challenged if the policy was On
+SigninLogs
+| where TimeGenerated > ago(7d)
+| mv-expand CAP = ConditionalAccessPolicies
+| extend PolicyName = tostring(CAP.displayName), Result = tostring(CAP.result)
+| where Result startswith "reportOnly"
+| summarize SignIns = count(), Users = dcount(UserPrincipalName), SampleUsers = make_set(UserPrincipalName, 5) by PolicyName, Result
+| order by PolicyName asc, Result asc

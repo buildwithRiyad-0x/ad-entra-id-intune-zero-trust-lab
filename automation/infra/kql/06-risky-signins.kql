@@ -1,0 +1,6 @@
+// Identity Protection: medium / high risk sign-ins (Entra ID P2) and what Conditional Access did
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where RiskLevelDuringSignIn in ("medium", "high")
+| project TimeGenerated, UserPrincipalName, RiskLevelDuringSignIn, RiskEventTypes_V2, IPAddress, Location, ConditionalAccessStatus, ResultType
+| order by TimeGenerated desc

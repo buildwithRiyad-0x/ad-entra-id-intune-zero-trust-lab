@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Identity", "license": "AAD_PREMIUM", "mitre": "T1550.004 Web Session Cookie", "intent": "Admin sessions: re-authenticate every 4 h, no persistent browser session." },
+  "displayName": "CA004-Admins-AllApps-AnyPlatform-SessionControls",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeRoles": ["{{ADMIN_ROLES}}"], "excludeGroups": ["{{EXCLUDE_GROUP}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["all"] },
+  "sessionControls": { "signInFrequency": { "isEnabled": true, "value": 4, "type": "hours", "frequencyInterval": "timeBased", "authenticationType": "primaryAndSecondaryAuthentication" }, "persistentBrowser": { "isEnabled": true, "mode": "never" } }
+}

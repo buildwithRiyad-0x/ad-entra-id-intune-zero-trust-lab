@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Identity", "license": "AAD_PREMIUM", "mitre": "T1078 Valid Accounts", "intent": "Baseline: every interactive sign-in requires MFA (break-glass and sync identities excluded)." },
+  "displayName": "CA002-Global-AllApps-AnyPlatform-RequireMFA",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeUsers": ["All"], "excludeGroups": ["{{EXCLUDE_GROUP}}"], "excludeRoles": ["{{SYNC_ROLES}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["all"] },
+  "grantControls": { "operator": "OR", "builtInControls": ["mfa"] }
+}

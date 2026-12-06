@@ -1,0 +1,59 @@
+{
+  "Rules": [
+    {
+      "SettingName": "LLMNRDisabled",
+      "Operator": "IsEquals",
+      "DataType": "Boolean",
+      "Operand": true,
+      "MoreInfoUrl": "https://attack.mitre.org/techniques/T1557/001/",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "LLMNR must be disabled", "Description": "LLMNR enables name-resolution poisoning (MITRE ATT&CK T1557.001). Disable it by GPO (hybrid) or settings catalog (cloud)." },
+        { "Language": "fr_FR", "Title": "LLMNR doit être désactivé", "Description": "LLMNR permet l'empoisonnement de la résolution de noms (MITRE ATT&CK T1557.001). Désactivez-le par GPO (hybride) ou settings catalog (infonuagique)." }
+      ]
+    },
+    {
+      "SettingName": "ScriptBlockLogging",
+      "Operator": "IsEquals",
+      "DataType": "Boolean",
+      "Operand": true,
+      "MoreInfoUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_logging_windows",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "PowerShell script block logging must be on", "Description": "Required for detection of malicious PowerShell (event 4104)." },
+        { "Language": "fr_FR", "Title": "La journalisation des blocs de script PowerShell doit être active", "Description": "Requis pour détecter le PowerShell malveillant (événement 4104)." }
+      ]
+    },
+    {
+      "SettingName": "LapsBackupToEntra",
+      "Operator": "IsEquals",
+      "DataType": "Boolean",
+      "Operand": true,
+      "MoreInfoUrl": "https://learn.microsoft.com/windows-server/identity/laps/laps-overview",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "Windows LAPS must back up to Microsoft Entra ID", "Description": "Unique, rotated local admin password prevents lateral movement (T1550.002)." },
+        { "Language": "fr_FR", "Title": "Windows LAPS doit sauvegarder dans Microsoft Entra ID", "Description": "Un mot de passe administrateur local unique et renouvelé bloque le mouvement latéral (T1550.002)." }
+      ]
+    },
+    {
+      "SettingName": "BitLockerXtsAes256",
+      "Operator": "IsEquals",
+      "DataType": "Boolean",
+      "Operand": true,
+      "MoreInfoUrl": "https://learn.microsoft.com/windows/security/operating-system-security/data-protection/bitlocker/",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "OS drive must use XTS-AES 256", "Description": "Encryption strength required by the lab security baseline." },
+        { "Language": "fr_FR", "Title": "Le disque système doit utiliser XTS-AES 256", "Description": "Niveau de chiffrement exigé par la base de sécurité du lab." }
+      ]
+    },
+    {
+      "SettingName": "Smb1ServerDisabled",
+      "Operator": "IsEquals",
+      "DataType": "Boolean",
+      "Operand": true,
+      "MoreInfoUrl": "https://learn.microsoft.com/windows-server/storage/file-server/troubleshoot/detect-enable-and-disable-smbv1-v2-v3",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "SMBv1 must be disabled", "Description": "SMBv1 is obsolete and exploited by worms (EternalBlue)." },
+        { "Language": "fr_FR", "Title": "SMBv1 doit être désactivé", "Description": "SMBv1 est obsolète et exploité par des vers (EternalBlue)." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+GivenName,Surname,Department,Title,Office,Pilot,AdminTier
+Isabelle,Tremblay,Direction,Directrice générale,Québec,Y,
+Marc,Gagnon,Direction,Directeur des opérations,Montréal,N,
+Émilie,Roy,Finances,Analyste financière,Québec,Y,
+Jean-François,Côté,Finances,Contrôleur,Québec,N,
+Sophie,Bouchard,Finances,Comptable,Montréal,N,
+Annie,Simard,Finances,Technicienne comptable,Québec,N,
+Catherine,Morin,RH,Directrice RH,Québec,Y,
+Mathieu,Gauthier,RH,Conseiller RH,Québec,N,
+Alexandre,Lavoie,TI,Architecte infonuagique,Québec,Y,0
+Valérie,Fortin,TI,Administratrice systèmes,Québec,Y,1
+Olivier,Gagné,TI,Technicien soutien,Montréal,Y,2
+Julie,Ouellet,TI,Technicienne soutien,Montréal,N,2
+Étienne,Girard,TI,Développeur,Montréal,N,
+Philippe,Pelletier,Securite,Analyste SOC,Québec,Y,
+Patrick,Boucher,Securite,Architecte sécurité,Québec,N,1
+Nathalie,Bélanger,Securite,Conseillère sécurité,Québec,N,
+Simon,Lévesque,Operations,Coordonnateur,Sherbrooke,N,
+Marie-Ève,Bergeron,Operations,Agente de bureau,Sherbrooke,N,
+David,Leblanc,Operations,Agent de bureau,Gatineau,N,
+Karine,Paquette,Operations,Superviseure,Gatineau,N,

@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Identity", "license": "AAD_PREMIUM", "mitre": "T1110 Brute Force (password spray over legacy protocols)", "intent": "Legacy protocols (IMAP, POP, SMTP AUTH, EAS basic) cannot do MFA." },
+  "displayName": "CA001-Global-AllApps-AnyPlatform-BlockLegacyAuthentication",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeUsers": ["All"], "excludeGroups": ["{{EXCLUDE_GROUP}}"], "excludeRoles": ["{{SYNC_ROLES}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["exchangeActiveSync", "other"] },
+  "grantControls": { "operator": "OR", "builtInControls": ["block"] }
+}

@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Devices", "license": "AAD_PREMIUM", "mitre": "T1078 Valid Accounts (unmanaged device)", "intent": "Windows access only from an Intune-compliant OR Entra hybrid joined device." },
+  "displayName": "CA007-Global-AllApps-Windows-RequireCompliantOrHybridJoined",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeUsers": ["All"], "excludeGroups": ["{{EXCLUDE_GROUP}}"], "excludeRoles": ["{{SYNC_ROLES}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["all"], "platforms": { "includePlatforms": ["windows"] } },
+  "grantControls": { "operator": "OR", "builtInControls": ["compliantDevice", "domainJoinedDevice"] }
+}

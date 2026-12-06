@@ -1,0 +1,182 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Hybrid Zero Trust Lab - security monitoring and governance: Log Analytics workspace (Entra/Intune logs), log search alerts (break-glass sign-in, CA policy change), Azure Policy (Canada data residency), resource lock, budget, least-privilege RBAC."
+  },
+  "parameters": {
+    "location": { "type": "string", "defaultValue": "[resourceGroup().location]", "metadata": { "description": "Region of the workspace and alerts." } },
+    "workspaceName": { "type": "string", "defaultValue": "law-zt-lab" },
+    "retentionInDays": { "type": "int", "defaultValue": 30, "minValue": 30, "maxValue": 730 },
+    "dailyQuotaGb": { "type": "int", "defaultValue": 1, "metadata": { "description": "Cost guardrail: ingestion cap per day." } },
+    "allowedLocations": { "type": "array", "defaultValue": [ "canadacentral", "canadaeast" ] },
+    "alertEmail": { "type": "string", "metadata": { "description": "SecOps mailbox for alerts and budget notifications." } },
+    "emergencyAccessPrefix": { "type": "string", "defaultValue": "ea-breakglass" },
+    "deployBudget": { "type": "bool", "defaultValue": true },
+    "budgetAmount": { "type": "int", "defaultValue": 10 },
+    "budgetStartDate": { "type": "string", "defaultValue": "[concat(utcNow('yyyy-MM'), '-01T00:00:00Z')]" },
+    "logReaderGroupObjectId": { "type": "string", "defaultValue": "", "metadata": { "description": "Entra group granted Log Analytics Reader (empty = skipped)." } },
+    "tags": { "type": "object", "defaultValue": { "project": "hybrid-zero-trust-lab", "environment": "lab", "owner": "secops" } }
+  },
+  "variables": {
+    "workspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+    "actionGroupName": "ag-zt-lab-secops",
+    "logAnalyticsReaderRoleId": "73c42c96-874c-492b-b04d-ab87d138a893",
+    "allowedLocationsPolicyId": "/providers/Microsoft.Authorization/policyDefinitions/e56962a6-4747-49cd-b67b-bf8b01975c4c",
+    "breakGlassQuery": "[concat('SigninLogs | where UserPrincipalName startswith \"', parameters('emergencyAccessPrefix'), '\" | project TimeGenerated, UserPrincipalName, IPAddress, Location, AppDisplayName, ResultType, ConditionalAccessStatus')]",
+    "caChangeQuery": "AuditLogs | where OperationName in (\"Add conditional access policy\", \"Update conditional access policy\", \"Delete conditional access policy\") | extend Actor = tostring(InitiatedBy.user.userPrincipalName), Policy = tostring(TargetResources[0].displayName) | project TimeGenerated, OperationName, Actor, Policy, Result"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2023-09-01",
+      "name": "[parameters('workspaceName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "sku": { "name": "PerGB2018" },
+        "retentionInDays": "[parameters('retentionInDays')]",
+        "workspaceCapping": { "dailyQuotaGb": "[parameters('dailyQuotaGb')]" },
+        "features": { "enableLogAccessUsingOnlyResourcePermissions": true }
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/locks",
+      "apiVersion": "2020-05-01",
+      "name": "lock-law-cannotdelete",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspaceName'))]",
+      "dependsOn": [ "[variables('workspaceId')]" ],
+      "properties": {
+        "level": "CanNotDelete",
+        "notes": "Security logs - remove this lock explicitly before tearing down the lab."
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/policyAssignments",
+      "apiVersion": "2023-04-01",
+      "name": "zt-allowed-locations",
+      "properties": {
+        "displayName": "ZT Lab - Allowed locations (Canada data residency)",
+        "description": "Denies resources outside the allowed Canadian regions.",
+        "policyDefinitionId": "[variables('allowedLocationsPolicyId')]",
+        "enforcementMode": "Default",
+        "parameters": { "listOfAllowedLocations": { "value": "[parameters('allowedLocations')]" } },
+        "nonComplianceMessages": [ { "message": "Only Canadian Azure regions are allowed (data residency)." } ]
+      }
+    },
+    {
+      "type": "Microsoft.Insights/actionGroups",
+      "apiVersion": "2023-01-01",
+      "name": "[variables('actionGroupName')]",
+      "location": "Global",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "groupShortName": "ztsecops",
+        "enabled": true,
+        "emailReceivers": [ { "name": "secops-email", "emailAddress": "[parameters('alertEmail')]", "useCommonAlertSchema": true } ]
+      }
+    },
+    {
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2021-08-01",
+      "name": "alert-breakglass-signin",
+      "location": "[parameters('location')]",
+      "kind": "LogAlert",
+      "tags": "[parameters('tags')]",
+      "dependsOn": [
+        "[variables('workspaceId')]",
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ],
+      "properties": {
+        "displayName": "ZT Lab - Emergency access account sign-in",
+        "description": "Any sign-in (success or failure) of a break-glass account must be investigated immediately.",
+        "severity": 0,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT5M",
+        "scopes": [ "[variables('workspaceId')]" ],
+        "skipQueryValidation": true,
+        "autoMitigate": false,
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[variables('breakGlassQuery')]",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": { "numberOfEvaluationPeriods": 1, "minFailingPeriodsToAlert": 1 }
+            }
+          ]
+        },
+        "actions": { "actionGroups": [ "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]" ] }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2021-08-01",
+      "name": "alert-conditional-access-change",
+      "location": "[parameters('location')]",
+      "kind": "LogAlert",
+      "tags": "[parameters('tags')]",
+      "dependsOn": [
+        "[variables('workspaceId')]",
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ],
+      "properties": {
+        "displayName": "ZT Lab - Conditional Access policy created / modified / deleted",
+        "description": "Change control on the Zero Trust policy engine (compare with exports/tenant in Git).",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT15M",
+        "windowSize": "PT15M",
+        "scopes": [ "[variables('workspaceId')]" ],
+        "skipQueryValidation": true,
+        "autoMitigate": false,
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[variables('caChangeQuery')]",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": { "numberOfEvaluationPeriods": 1, "minFailingPeriodsToAlert": 1 }
+            }
+          ]
+        },
+        "actions": { "actionGroups": [ "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]" ] }
+      }
+    },
+    {
+      "condition": "[parameters('deployBudget')]",
+      "type": "Microsoft.Consumption/budgets",
+      "apiVersion": "2021-10-01",
+      "name": "budget-zt-lab",
+      "properties": {
+        "category": "Cost",
+        "amount": "[parameters('budgetAmount')]",
+        "timeGrain": "Monthly",
+        "timePeriod": { "startDate": "[parameters('budgetStartDate')]" },
+        "notifications": {
+          "actual80": { "enabled": true, "operator": "GreaterThanOrEqualTo", "threshold": 80, "contactEmails": [ "[parameters('alertEmail')]" ] },
+          "actual100": { "enabled": true, "operator": "GreaterThanOrEqualTo", "threshold": 100, "contactEmails": [ "[parameters('alertEmail')]" ] }
+        }
+      }
+    },
+    {
+      "condition": "[not(empty(parameters('logReaderGroupObjectId')))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, parameters('logReaderGroupObjectId'), variables('logAnalyticsReaderRoleId'))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('logAnalyticsReaderRoleId'))]",
+        "principalId": "[parameters('logReaderGroupObjectId')]",
+        "principalType": "Group",
+        "description": "SOC analysts - least-privilege read access to security logs"
+      }
+    }
+  ],
+  "outputs": {
+    "workspaceResourceId": { "type": "string", "value": "[variables('workspaceId')]" },
+    "workspaceCustomerId": { "type": "string", "value": "[reference(variables('workspaceId'), '2023-09-01').customerId]" }
+  }
+}

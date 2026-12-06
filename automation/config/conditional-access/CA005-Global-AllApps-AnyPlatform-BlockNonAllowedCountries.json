@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Network", "license": "AAD_PREMIUM", "mitre": "T1078 Valid Accounts (foreign sign-ins)", "intent": "Data residency / threat reduction: block sign-ins from outside the allowed countries (named location)." },
+  "displayName": "CA005-Global-AllApps-AnyPlatform-BlockNonAllowedCountries",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeUsers": ["All"], "excludeGroups": ["{{EXCLUDE_GROUP}}"], "excludeRoles": ["{{SYNC_ROLES}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["all"], "locations": { "includeLocations": ["All"], "excludeLocations": ["{{ALLOWED_LOCATION}}"] } },
+  "grantControls": { "operator": "OR", "builtInControls": ["block"] }
+}

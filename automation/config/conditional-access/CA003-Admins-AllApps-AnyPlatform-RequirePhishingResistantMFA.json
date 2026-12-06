@@ -1,0 +1,7 @@
+{
+  "_meta": { "pillar": "Identity", "license": "AAD_PREMIUM", "mitre": "T1566 Phishing / AiTM token theft", "intent": "Privileged roles must use FIDO2 / passkey / Windows Hello for Business (authentication strength 0004)." },
+  "displayName": "CA003-Admins-AllApps-AnyPlatform-RequirePhishingResistantMFA",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": { "users": { "includeRoles": ["{{ADMIN_ROLES}}"], "excludeGroups": ["{{EXCLUDE_GROUP}}"] }, "applications": { "includeApplications": ["All"] }, "clientAppTypes": ["all"] },
+  "grantControls": { "operator": "OR", "builtInControls": [], "authenticationStrength": { "id": "00000000-0000-0000-0000-000000000004" } }
+}

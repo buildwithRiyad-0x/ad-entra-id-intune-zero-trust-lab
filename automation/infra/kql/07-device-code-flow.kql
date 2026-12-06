@@ -1,0 +1,6 @@
+// Device code phishing hunting (device code flow abused by threat actors since 2024-2025)
+SigninLogs
+| where TimeGenerated > ago(30d)
+| where AuthenticationProtocol == "deviceCode"
+| project TimeGenerated, UserPrincipalName, AppDisplayName, IPAddress, Location, DeviceDetail, ResultType
+| order by TimeGenerated desc

@@ -1,0 +1,6 @@
+// Legacy authentication attempts (cannot do MFA) - should be 0 once CA001 is On
+SigninLogs
+| where TimeGenerated > ago(30d)
+| where ClientAppUsed !in ("Browser", "Mobile Apps and Desktop clients")
+| summarize Attempts = count(), LastSeen = max(TimeGenerated) by UserPrincipalName, ClientAppUsed, AppDisplayName, IPAddress, ResultType
+| order by Attempts desc

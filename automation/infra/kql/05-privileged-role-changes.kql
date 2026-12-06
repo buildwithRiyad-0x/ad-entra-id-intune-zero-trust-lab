@@ -1,0 +1,13 @@
+// Privileged role assignments (direct + PIM) - MITRE ATT&CK T1098.003 Additional Cloud Roles
+AuditLogs
+| where TimeGenerated > ago(30d)
+| where Category == "RoleManagement"
+| where OperationName has_any ("Add member to role", "Add eligible member to role", "Remove member from role", "Remove eligible member from role")
+| extend Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+| extend Target = tostring(TargetResources[0].userPrincipalName)
+| mv-apply mp = TargetResources[0].modifiedProperties on (
+    where tostring(mp.displayName) == "Role.DisplayName"
+    | extend Role = replace_string(tostring(mp.newValue), '"', '')
+  )
+| project TimeGenerated, OperationName, Actor, Target, Role, Result
+| order by TimeGenerated desc

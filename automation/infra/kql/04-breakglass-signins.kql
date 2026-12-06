@@ -1,0 +1,6 @@
+// Every emergency access account sign-in must be explained (alert rule: alert-breakglass-signin)
+SigninLogs
+| where TimeGenerated > ago(30d)
+| where UserPrincipalName startswith "ea-breakglass"
+| project TimeGenerated, UserPrincipalName, IPAddress, Location, AppDisplayName, ResultType, ResultDescription, ConditionalAccessStatus, AuthenticationRequirement
+| order by TimeGenerated desc

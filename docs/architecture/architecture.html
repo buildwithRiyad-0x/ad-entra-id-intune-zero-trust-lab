@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hybrid Zero Trust Lab - Architecture</title>
+<style>
+  :root{
+    --bg:#070C18; --ink:#E9EEF8; --ink2:#A3B1C8; --ink3:#6B7A93;
+    --line:rgba(148,163,184,.16);
+    --onprem:#2DD4BF; --entra:#5AA2FF; --intune:#A78BFA; --monitor:#34D399; --alert:#FB7185; --amber:#FBBF24;
+    --sans:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    --mono:Consolas,"Cascadia Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1200px;overflow:hidden;background:var(--bg)}
+  body{font-family:var(--sans);color:var(--ink);position:relative;
+    background:
+      radial-gradient(900px 600px at 8% 0%, rgba(45,212,191,.10), transparent 60%),
+      radial-gradient(1000px 700px at 50% 30%, rgba(90,162,255,.12), transparent 60%),
+      radial-gradient(800px 700px at 100% 75%, rgba(52,211,153,.08), transparent 60%),
+      radial-gradient(rgba(148,163,184,.10) 1px, transparent 1.2px) 0 0/28px 28px,
+      var(--bg);}
+  .abs{position:absolute}
+
+  /* ---------- header ---------- */
+  .eyebrow{font:600 15px/1 var(--mono);letter-spacing:.22em;color:var(--onprem);text-transform:uppercase}
+  h1{font-weight:700;font-size:58px;letter-spacing:-.02em;line-height:1}
+  h1 .grad{background:linear-gradient(90deg,#7FE3D6 0%,#7DB6FF 45%,#C4B2FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:22px;color:var(--ink2);letter-spacing:.005em}
+  .sub b{color:var(--ink);font-weight:600}
+  .kpis{display:flex;gap:14px}
+  .kpi{width:162px;height:92px;border-radius:14px;padding:14px 16px;border:1px solid var(--line);
+       background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+  .kpi .n{font-size:34px;font-weight:700;line-height:1;letter-spacing:-.02em}
+  .kpi .l{font-size:13.5px;color:var(--ink2);margin-top:8px;line-height:1.25}
+
+  /* ---------- zones ---------- */
+  .zone{font:600 13px/1 var(--mono);letter-spacing:.2em;color:var(--ink3);text-transform:uppercase}
+  .zone i{font-style:normal;color:var(--ink2)}
+
+  /* ---------- panels ---------- */
+  .panel{border-radius:20px;padding:22px 24px;
+    background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+    border:1px solid color-mix(in srgb,var(--c) 38%,transparent);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 7%,transparent) inset,0 24px 60px rgba(0,0,0,.45),0 0 80px color-mix(in srgb,var(--c) 10%,transparent);}
+  .panel::before{content:"";position:absolute;left:24px;right:24px;top:-1px;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,var(--c),transparent)}
+  .ph{display:flex;align-items:center;gap:14px}
+  .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none;
+    background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+  .ico svg{width:24px;height:24px;stroke:var(--c);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .pt{font-size:25px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+  .ps{font-size:15px;color:var(--ink2);margin-top:3px}
+  .tag{white-space:nowrap;margin-left:auto;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c);
+    padding:7px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,transparent)}
+
+  .card{border-radius:14px;padding:14px 16px;background:rgba(7,12,24,.55);border:1px solid var(--line)}
+  .ct{font-size:17.5px;font-weight:650;display:flex;align-items:center;gap:8px}
+  .ct .dot{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+  .cs{font:600 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin-left:auto}
+  ul.l{list-style:none;margin-top:8px}
+  ul.l li{font-size:15.5px;line-height:1.48;color:var(--ink2);padding-left:16px;position:relative}
+  ul.l li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:2px;background:color-mix(in srgb,var(--c) 70%,transparent)}
+  ul.l li b{color:var(--ink);font-weight:600}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{font-size:14.5px;line-height:1;padding:8px 11px;border-radius:9px;color:var(--ink);
+    background:color-mix(in srgb,var(--c) 12%,rgba(7,12,24,.6));border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+  .chip.mono{font-family:var(--mono);font-size:13.5px}
+
+  /* tiers */
+  .tiers{display:flex;flex-direction:column;gap:7px;margin-top:16px}
+  .tier{display:flex;align-items:center;gap:12px;height:36px;border-radius:9px;padding:0 12px;background:rgba(7,12,24,.55);border:1px solid var(--line)}
+  .tier .t{font:700 13px/1 var(--mono);padding:5px 7px;border-radius:6px;color:#06121A}
+  .tier span{font-size:15.5px;color:var(--ink2)}
+  .tier span b{color:var(--ink);font-weight:600}
+
+  /* monitor pipeline */
+  .step{position:absolute;left:24px;right:24px;border-radius:14px;padding:13px 16px;background:rgba(7,12,24,.6);border:1px solid var(--line)}
+  .step .st{font-size:17px;font-weight:650;display:flex;align-items:center;gap:10px}
+  .step .st small{font:600 11.5px/1 var(--mono);letter-spacing:.12em;color:var(--ink3);text-transform:uppercase}
+  .step .sd{font-size:14.5px;color:var(--ink2);margin-top:5px;line-height:1.4}
+  .code{margin-top:9px;font:13.5px/1.55 var(--mono);color:#CFE3FF;background:rgba(2,6,16,.75);border:1px solid rgba(90,162,255,.22);border-radius:9px;padding:9px 11px;white-space:pre}
+  .code .k{color:#7DD3FC}.code .s{color:#FCD34D}.code .p{color:#94A3B8}
+  .conn{position:absolute;left:50%;width:2px;margin-left:-1px;background:linear-gradient(var(--monitor),rgba(52,211,153,.2))}
+  .sev{font:700 12px/1 var(--mono);color:#1A0509;background:var(--alert);padding:5px 7px;border-radius:6px;letter-spacing:.06em}
+
+  /* arrows */
+  .pill{position:absolute;transform:translate(-50%,-50%);font:700 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+    padding:7px 10px;border-radius:999px;background:#0B1324;border:1px solid var(--c);color:var(--c);white-space:nowrap;
+    box-shadow:0 0 18px color-mix(in srgb,var(--c) 30%,transparent)}
+
+  /* principles */
+  .pr{border-radius:16px;padding:18px 22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+  .pr .h{display:flex;align-items:baseline;gap:12px}
+  .pr .num{font:700 13px/1 var(--mono);color:var(--c);letter-spacing:.1em}
+  .pr .t{font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .pr .d{font-size:15.5px;color:var(--ink2);margin-top:8px;line-height:1.45}
+  .pr .d b{color:var(--ink);font-weight:600}
+  .sig{font-size:15px;color:var(--ink3)}
+  .sig b{color:var(--ink2);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<div class="abs eyebrow" style="left:64px;top:52px">Home lab · built by hand · validated · documented</div>
+<h1 class="abs" style="left:62px;top:80px">Hybrid <span class="grad">Zero Trust</span> Lab</h1>
+<div class="abs sub" style="left:64px;top:152px"><b>Active Directory</b> → <b>Microsoft Entra ID</b> → <b>Intune</b> → <b>Azure Monitor</b></div>
+
+<div class="abs kpis" style="right:64px;top:62px">
+  <div class="kpi" style="--c:var(--entra)"><div class="n" style="color:#8EC1FF">9</div><div class="l">Conditional Access policies</div></div>
+  <div class="kpi"><div class="n" style="color:#C4B2FF">2 h</div><div class="l">max admin elevation (PIM)</div></div>
+  <div class="kpi"><div class="n" style="color:#7FE3D6">3</div><div class="l">AD admin tiers</div></div>
+  <div class="kpi"><div class="n" style="color:#FDA4AF">Sev 0</div><div class="l">KQL alert on break-glass use</div></div>
+</div>
+
+<!-- ================= ZONES ================= -->
+<div class="abs zone" style="left:64px;top:208px">On-premises <i>· VMware Workstation</i></div>
+<div class="abs zone" style="left:640px;top:208px">Microsoft cloud <i>· Entra ID · Intune · Azure</i></div>
+<svg class="abs" style="left:0;top:0" width="1920" height="1200">
+  <line x1="580" y1="196" x2="580" y2="990" stroke="rgba(148,163,184,.28)" stroke-width="1.5" stroke-dasharray="4 8"/>
+</svg>
+
+<!-- ================= DC01 ================= -->
+<div class="abs panel" style="--c:var(--onprem);left:64px;top:240px;width:456px;height:440px">
+  <div class="ph">
+    <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/></svg></div>
+    <div><div class="pt">DC01</div><div class="ps">Windows Server 2022 · AD DS</div></div>
+    <div class="tag">Source</div>
+  </div>
+  <div class="tiers">
+    <div class="tier"><span class="t" style="background:#FB7185">T0</span><span><b>Tier 0</b> · domain controllers &amp; identity</span></div>
+    <div class="tier"><span class="t" style="background:#FBBF24">T1</span><span><b>Tier 1</b> · servers</span></div>
+    <div class="tier"><span class="t" style="background:#2DD4BF">T2</span><span><b>Tier 2</b> · workstations &amp; helpdesk</span></div>
+  </div>
+  <ul class="l" style="margin-top:14px">
+    <li><b>Separate admin accounts</b> per tier · AGDLP groups</li>
+    <li><b>Fine-grained password policy</b> for Tier 0 admins</li>
+    <li><b>GPOs</b> · auto-enrollment · LLMNR off · PS logging</li>
+  </ul>
+  <div class="card" style="position:absolute;left:24px;right:24px;bottom:22px">
+    <div class="ct"><span class="dot"></span>Microsoft Entra Connect Sync</div>
+    <div style="font-size:15px;color:var(--ink2);margin-top:4px">Password Hash Sync · hybrid join (SCP)</div>
+  </div>
+</div>
+
+<!-- ================= CL01 ================= -->
+<div class="abs panel" style="--c:var(--onprem);left:64px;top:724px;width:456px;height:266px">
+  <div class="ph">
+    <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="11" rx="1.8"/><path d="M2 19.5h20"/></svg></div>
+    <div><div class="pt">CL01</div><div class="ps">Windows 11 Pro 26H2 · VM with vTPM</div></div>
+  </div>
+  <div class="chips" style="margin-top:16px">
+    <span class="chip" style="--c:var(--entra)">Hybrid joined</span>
+    <span class="chip" style="--c:var(--intune)">Intune managed</span>
+    <span class="chip" style="--c:var(--monitor)">Compliant</span>
+  </div>
+  <div class="chips">
+    <span class="chip" style="--c:var(--onprem)">BitLocker XTS-AES 256</span>
+    <span class="chip" style="--c:var(--onprem)">Windows LAPS</span>
+    <span class="chip" style="--c:var(--onprem)">ASR rules</span>
+  </div>
+  <div class="code" style="position:absolute;left:24px;right:24px;bottom:20px;margin:0;font-size:13px;border-color:rgba(45,212,191,.25)"><span class="p">PS&gt;</span> <span class="k">dsregcmd</span> /status
+<span class="p">AzureAdJoined :</span> <span class="s">YES</span>     <span class="p">DomainJoined :</span> <span class="s">YES</span></div>
+</div>
+
+<!-- ================= ENTRA ================= -->
+<div class="abs panel" style="--c:var(--entra);left:640px;top:240px;width:640px;height:442px">
+  <div class="ph">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.2c0 4.6-3.1 8.3-7.5 9.8-4.4-1.5-7.5-5.2-7.5-9.8V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></svg></div>
+    <div><div class="pt">Microsoft Entra ID</div><div class="ps">Identity control plane · every access decision</div></div>
+    <div class="tag">Policy engine</div>
+  </div>
+  <div class="card" style="--c:var(--entra);margin-top:16px;padding:15px 16px 16px">
+    <div class="ct"><span class="dot"></span>Conditional Access<span class="cs">Report-only → enforced</span></div>
+    <div class="chips" style="margin-top:11px">
+      <span class="chip">MFA for every user</span>
+      <span class="chip">Phishing-resistant MFA · admins</span>
+      <span class="chip">Block legacy auth</span>
+      <span class="chip">Compliant or hybrid device</span>
+      <span class="chip">User &amp; sign-in risk</span>
+      <span class="chip">Country block</span>
+      <span class="chip">MFA to join devices</span>
+      <span class="chip">Admin session controls</span>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px">
+    <div class="card" style="--c:var(--intune)"><div class="ct"><span class="dot"></span>PIM</div>
+      <ul class="l"><li><b>Eligible</b> only</li><li>2 h max · MFA</li><li>Justify + approve</li></ul></div>
+    <div class="card" style="--c:var(--alert)"><div class="ct"><span class="dot"></span>Break-glass</div>
+      <ul class="l"><li>2 cloud-only</li><li><b>What If</b> proven</li><li>Sev 0 alert</li></ul></div>
+    <div class="card" style="--c:var(--onprem)"><div class="ct"><span class="dot"></span>Auth methods</div>
+      <ul class="l"><li><b>Passkeys</b> FIDO2</li><li>Authenticator · TAP</li><li>SMS, voice <b>off</b></li></ul></div>
+  </div>
+</div>
+
+<!-- ================= INTUNE ================= -->
+<div class="abs panel" style="--c:var(--intune);left:640px;top:736px;width:640px;height:254px">
+  <div class="ph">
+    <div class="ico"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="13.5" height="10" rx="1.6"/><path d="M6.5 18h5.5"/><rect x="17.5" y="8.5" width="4" height="11" rx="1"/></svg></div>
+    <div><div class="pt">Microsoft Intune</div><div class="ps">Endpoint management · security baseline</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:18px;margin-top:12px">
+    <div><div class="cs" style="margin:0">01 · Enroll</div><ul class="l" style="margin-top:7px"><li>GPO auto-enrollment</li><li>MDM user scope · All</li><li>Assignment filter</li></ul></div>
+    <div><div class="cs" style="margin:0">02 · Comply</div><ul class="l" style="margin-top:7px"><li>Encryption · TPM</li><li>Firewall · Defender</li><li>Min OS 24H2</li></ul></div>
+    <div><div class="cs" style="margin:0">03 · Protect</div><ul class="l" style="margin-top:7px"><li>BitLocker XTS-AES 256</li><li>LAPS · 8 ASR rules</li><li>Update rings pilot → broad</li></ul></div>
+  </div>
+  <div class="code" style="position:absolute;left:24px;right:24px;bottom:20px;margin:0;font-size:13px;border-color:rgba(167,139,250,.3);color:#DDD3FF">CP-Win11-Baseline   <span class="k">ES-BitLocker-Win11</span>   ES-LAPS-Win11   <span class="k">ES-ASR-Win11</span></div>
+</div>
+
+<!-- ================= AZURE MONITOR ================= -->
+<div class="abs panel" style="--c:var(--monitor);left:1400px;top:240px;width:456px;height:750px">
+  <div class="ph">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div>
+    <div><div class="pt">Azure Monitor</div><div class="ps">Detect · alert · respond</div></div>
+  </div>
+
+  <div class="step" style="top:92px;height:150px">
+    <div class="st">Log Analytics workspace<small style="margin-left:auto">ingest</small></div>
+    <div class="chips" style="--c:var(--monitor);margin-top:11px">
+      <span class="chip mono">SigninLogs</span><span class="chip mono">AuditLogs</span>
+      <span class="chip mono">IntuneDevices</span><span class="chip mono">IntuneAuditLogs</span>
+    </div>
+  </div>
+  <div class="conn" style="top:242px;height:22px"></div>
+
+  <div class="step" style="top:264px;height:168px;border-color:rgba(90,162,255,.28)">
+    <div class="st">KQL detection<small style="margin-left:auto">detect</small></div>
+<div class="code"><span class="k">SigninLogs</span>
+<span class="p">|</span> <span class="k">where</span> UserPrincipalName
+    <span class="k">startswith</span> <span class="s">"bg-admin"</span>
+<span class="p">|</span> <span class="k">project</span> TimeGenerated, ResultType</div>
+  </div>
+  <div class="conn" style="top:432px;height:22px"></div>
+
+  <div class="step" style="top:454px;height:88px;border-color:rgba(251,113,133,.35)">
+    <div class="st">Scheduled alert rule <span class="sev">SEV 0</span><small style="margin-left:auto">alert</small></div>
+    <div class="sd">Any break-glass sign-in, success or failure</div>
+  </div>
+  <div class="conn" style="top:542px;height:22px"></div>
+
+  <div class="step" style="top:564px;height:76px">
+    <div class="st">Action group → SecOps email<small style="margin-left:auto">notify</small></div>
+  </div>
+  <div class="conn" style="top:640px;height:22px"></div>
+
+  <div class="step" style="top:662px;height:66px">
+    <div class="st">Triage → closed with comment<small style="margin-left:auto">respond</small></div>
+  </div>
+</div>
+
+<!-- ================= ARROWS ================= -->
+<svg class="abs" style="left:0;top:0;pointer-events:none" width="1920" height="1200">
+  <defs>
+    <marker id="mT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5AA2FF"/></marker>
+    <marker id="mV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A78BFA"/></marker>
+    <marker id="mG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34D399"/></marker>
+    <linearGradient id="gSync" x1="0" x2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#5AA2FF"/></linearGradient>
+    <linearGradient id="gEnroll" x1="0" x2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
+    <linearGradient id="gLogsE" x1="0" x2="1"><stop offset="0" stop-color="#5AA2FF"/><stop offset="1" stop-color="#34D399"/></linearGradient>
+    <linearGradient id="gLogsI" x1="0" x2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#34D399"/></linearGradient>
+    <linearGradient id="gComp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#5AA2FF"/></linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g fill="none" stroke-width="2.6" filter="url(#glow)" stroke-linecap="round">
+    <!-- AD sync -->
+    <path d="M520 612 H632" stroke="url(#gSync)" marker-end="url(#mT)"/>
+    <!-- hybrid join -->
+    <path d="M520 800 C 580 800, 580 664, 632 664" stroke="url(#gSync)" marker-end="url(#mT)"/>
+    <!-- MDM enrollment -->
+    <path d="M520 905 H632" stroke="url(#gEnroll)" marker-end="url(#mV)"/>
+    <!-- compliance signal -->
+    <path d="M960 736 V692" stroke="url(#gComp)" marker-end="url(#mT)"/>
+    <!-- logs -->
+    <path d="M1280 420 H1392" stroke="url(#gLogsE)" marker-end="url(#mG)"/>
+    <path d="M1280 880 C 1340 880, 1340 470, 1392 470" stroke="url(#gLogsI)" marker-end="url(#mG)"/>
+  </g>
+</svg>
+<div class="pill" style="--c:var(--entra);left:580px;top:612px">Sync</div>
+<div class="pill" style="--c:var(--entra);left:580px;top:736px">Hybrid join</div>
+<div class="pill" style="--c:var(--intune);left:580px;top:905px">MDM enroll</div>
+<div class="pill" style="--c:var(--intune);left:1062px;top:710px">Compliance signal</div>
+<div class="pill" style="--c:var(--monitor);left:1340px;top:420px">Logs</div>
+<div class="pill" style="--c:var(--monitor);left:1340px;top:690px">Logs</div>
+
+<!-- ================= PRINCIPLES ================= -->
+<div class="abs pr" style="--c:var(--entra);left:64px;top:1018px;width:581px;height:118px">
+  <div class="h"><span class="num">01</span><span class="t">Verify explicitly</span></div>
+  <div class="d">Every sign-in is evaluated: <b>MFA</b>, <b>device compliance</b>, <b>sign-in risk</b> and location.</div>
+</div>
+<div class="abs pr" style="--c:var(--intune);left:669px;top:1018px;width:582px;height:118px">
+  <div class="h"><span class="num">02</span><span class="t">Use least privilege</span></div>
+  <div class="d"><b>Just-in-time</b> admin roles, <b>tiered</b> AD administration, a <b>unique local admin password</b> per PC.</div>
+</div>
+<div class="abs pr" style="--c:var(--alert);left:1275px;top:1018px;width:581px;height:118px">
+  <div class="h"><span class="num">03</span><span class="t">Assume breach</span></div>
+  <div class="d"><b>Encrypted</b> disks, <b>ASR</b> rules against ransomware techniques, emergency accounts under <b>Sev 0</b> watch.</div>
+</div>
+
+<div class="abs sig" style="left:64px;top:1160px"><b>Riyad Trii</b> · Microsoft Identity &amp; Endpoint Administrator</div>
+<div class="abs sig" style="right:64px;top:1160px">github.com/<b>buildwithRiyad-0x</b></div>
+
+</body>
+</html>

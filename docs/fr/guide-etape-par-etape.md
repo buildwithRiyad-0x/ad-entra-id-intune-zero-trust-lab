@@ -1,6 +1,8 @@
 # Guide étape par étape — Lab AD · Entra ID · Intune Zero Trust
 
-[← Retour à l'accueil](../README.md)
+[← Retour à l'accueil](../../README.fr.md) · [English build guide](../guide/README.md)
+
+> **Guide d'origine (français), écrit avant le lab.** Il décrit le plan complet. Ce qui a vraiment été fait, ce qui reste à faire et ce qui a été retiré du périmètre (✂️ phase 7, applications, Group Policy analytics, profils antivirus/pare-feu) est dans le tableau d'avancement de [README.fr.md](../../README.fr.md). Quelques noms ont changé pendant la réalisation (ex. comptes d'urgence `bg-admin-01/02` au lieu de `ea-breakglass01/02`).
 
 > Tout se fait **à la main**, dans les consoles Windows et les portails Microsoft, pour comprendre chaque étape.
 > Chaque étape indique **où cliquer**, **quoi saisir**, **pourquoi** et **comment vérifier**.
@@ -390,7 +392,7 @@ Portail : https://intune.microsoft.com
 
 ### 5.3 Politique de conformité
 - [ ] **Devices → Compliance → Create policy → Windows 10 and later** → `CP-Win11-Baseline` :
-  - *Device Properties* → **Minimum OS version** `10.0.22631` ;
+  - *Device Properties* → **Minimum OS version** `10.0.26100.0` (24H2 ; la 23H2 n'est plus prise en charge) ;
   - *System Security* → **Require encryption of data storage**, **Firewall**, **TPM**, **Antivirus**, **Antispyware**, **Microsoft Defender Antimalware**, **Real-time protection** = *Require* ;
   - *Device Health* (attestation BitLocker / Secure Boot) : **laisse Not configured** ;
   - *Actions* : marquer non conforme immédiatement ;
@@ -506,7 +508,7 @@ Assignation de chaque profil : **Include → All devices → filtre `FLT-Windows
 - [ ] Connecte-toi une fois avec `ea-breakglass01` (pour l'alerte de 8.3).
 
 ### 8.3 Journaux et KQL
-- [ ] Azure → `law-zt-lab` → **Logs** → colle les requêtes du dossier [`automation/infra/kql`](../automation/infra/kql), par exemple `01-ca-report-only-impact.kql` 📸
+- [ ] Azure → `law-zt-lab` → **Logs** → colle les requêtes du dossier [`automation/infra/kql`](../../automation/infra/kql), par exemple `01-ca-report-only-impact.kql` 📸
 - [ ] **Alerts → Create → Alert rule** sur le workspace :
   - condition *Custom log search* ;
   - requête `SigninLogs | where UserPrincipalName startswith "ea-breakglass"` ;
@@ -515,7 +517,7 @@ Assignation de chaque profil : **Include → All devices → filtre `FLT-Windows
 - [ ] Entra → **Monitoring & health → Workbooks → Conditional Access Insights and Reporting** 📸
 
 ### 8.4 Publier
-- [ ] Ajoute tes captures dans [`docs/captures`](captures/README.md), ce que tu as appris et tes décisions (voir [`02-choix-techniques.md`](02-choix-techniques.md)).
+- [ ] Ajoute tes captures dans [`docs/screenshots`](../screenshots/README.md), ce que tu as appris et tes décisions (voir [`choix-techniques.md`](choix-techniques.md)).
 
 ---
 

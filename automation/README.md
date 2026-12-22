@@ -1,62 +1,75 @@
-# Version scriptée (bonus)
+# Automation: scripted version (bonus)
 
-[← Retour à l'accueil](../README.md)
+[← Back to README](../README.md)
 
-Le lab présenté sur la page d'accueil a été construit **à la main**, dans les portails, pour comprendre chaque étape.
-Ce dossier contient en plus une version **automatisée** du même environnement, en PowerShell et Microsoft Graph.
+[![CI](https://github.com/buildwithRiyad-0x/ad-entra-id-intune-zero-trust-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/buildwithRiyad-0x/ad-entra-id-intune-zero-trust-lab/actions/workflows/ci.yml)
 
-> **État :** les scripts passent les contrôles hors ligne (analyse PSScriptAnalyzer, tests Pester, validation du modèle ARM) dans GitHub Actions.
-> Ils n'ont **pas encore été exécutés de bout en bout** sur un tenant. Relis-les avant de les lancer sur un tenant réel.
+I built the lab on the main page **by hand** in the portals and consoles, so that I understood every step.
+This folder also holds an **automated** version of the same environment, written in PowerShell and Microsoft Graph.
 
-## Ce que couvrent les scripts
+> **Status:** the scripts pass offline checks in GitHub Actions: PSScriptAnalyzer linting, Pester tests and ARM template validation.
+> They have **not been run end to end** on a tenant. Read them before you run them against a real tenant.
+> The evidence in [`docs/screenshots`](../docs/screenshots) comes from the hand-built lab, not from these scripts.
 
-| Pilier | Réalisation | Code |
+## What the scripts cover
+
+| Pillar | What it does | Code |
 |---|---|---|
-| **Identité sur site** | Forêt AD DS (`.internal`), modèle d'administration en tiers (OU Tier 0/1/2, comptes admin séparés jamais synchronisés, `Protected Users`, FGPP), groupes AGDLP, délégation au soutien, corbeille AD, clé racine KDS | [`scripts/01-OnPrem`](scripts/01-OnPrem) |
-| **Identité hybride** | Prérequis d'Entra Connect, correction des UPN, jonction hybride (SCP), licences par groupe sur un groupe AD synchronisé | [`04-Set-HybridIdentityPrereqs.ps1`](scripts/01-OnPrem/04-Set-HybridIdentityPrereqs.ps1), [`12-New-EntraGroups.ps1`](scripts/02-Entra/12-New-EntraGroups.ps1) |
-| **Accès (Zero Trust)** | 9 politiques d'accès conditionnel en **JSON paramétré**, toujours déployées en report-only ; 2 comptes break-glass dans un groupe d'exclusion *role-assignable* ; passkeys / FIDO2 / TAP ; PIM sans accès permanent | [`config/conditional-access`](config/conditional-access), [`scripts/02-Entra`](scripts/02-Entra) |
-| **Appareils** | Filtres d'assignation, conformité, anneaux de mise à jour, sécurité des points de terminaison, conformité personnalisée en PowerShell, export des GPO pour Group Policy analytics | [`scripts/03-Intune`](scripts/03-Intune) |
-| **Surveillance et gouvernance** | Modèle **ARM** : Log Analytics (Canada, plafond 1 Go/jour), verrou, Azure Policy « Allowed locations », groupe d'actions, alertes (break-glass, modification des CA), budget, RBAC au moindre privilège ; 9 requêtes **KQL** | [`infra`](infra), [`30-Deploy-Monitoring.ps1`](scripts/04-Azure/30-Deploy-Monitoring.ps1) |
-| **Assurance** | Évaluation Zero Trust (~30 contrôles en lecture seule, correspondance MITRE ATT&CK, rapport HTML avant / après) ; export de la configuration dans Git (dérive + restauration) ; tests Pester | [`40-Invoke-ZeroTrustAssessment.ps1`](scripts/05-Validation/40-Invoke-ZeroTrustAssessment.ps1), [`tests`](tests) |
+| **On-premises identity** | AD DS forest (`.internal`), tiered administration model (Tier 0/1/2 OUs, separate admin accounts that are never synchronized, `Protected Users`, FGPP), AGDLP groups, help desk delegation, AD Recycle Bin, KDS root key | [`scripts/01-OnPrem`](scripts/01-OnPrem) |
+| **Hybrid identity** | Entra Connect prerequisites, UPN remediation, hybrid join prerequisites (the SCP itself is set in the Entra Connect wizard, see [GUIDE-AUTOMATISE.md, step 3.2](GUIDE-AUTOMATISE.md#32-microsoft-entra-connect-sync)), group-based licensing on a synced AD group | [`04-Set-HybridIdentityPrereqs.ps1`](scripts/01-OnPrem/04-Set-HybridIdentityPrereqs.ps1), [`12-New-EntraGroups.ps1`](scripts/02-Entra/12-New-EntraGroups.ps1) |
+| **Access (Zero Trust)** | 9 Conditional Access policies as **parameterized JSON**, always deployed in Report-only; 2 break-glass accounts in a *role-assignable* exclusion group; passkeys / FIDO2 / TAP; PIM with no standing admin access (break-glass accounts excepted, by design) | [`config/conditional-access`](config/conditional-access), [`scripts/02-Entra`](scripts/02-Entra) |
+| **Devices** | Assignment filter, compliance policy, update rings, custom compliance in PowerShell, GPO export for Group Policy analytics; export and re-import of Intune policies, endpoint security included (the profiles themselves are created in the portal, see [GUIDE-AUTOMATISE.md](GUIDE-AUTOMATISE.md), step 5.3) | [`scripts/03-Intune`](scripts/03-Intune) |
+| **Monitoring and governance** | **ARM** template: Log Analytics workspace (Canada, 1 GB/day cap), delete lock, Azure Policy *Allowed locations*, action group, alerts (break-glass sign-in, Conditional Access changes), budget, least-privilege RBAC; 9 **KQL** queries | [`infra`](infra), [`infra/kql`](infra/kql), [`30-Deploy-Monitoring.ps1`](scripts/04-Azure/30-Deploy-Monitoring.ps1) |
+| **Assurance** | Zero Trust assessment (about 30 read-only checks, MITRE ATT&CK mapping, before/after HTML report); configuration exported to Git (drift detection and restore); Pester tests | [`40-Invoke-ZeroTrustAssessment.ps1`](scripts/05-Validation/40-Invoke-ZeroTrustAssessment.ps1), [`tests`](tests) |
 
-## Choix d'ingénierie
+### Where the scripted version differs from the hand-built lab
 
-- **Microsoft Graph uniquement** : chaque appel passe par `Invoke-MgGraphRequest` (seul `Microsoft.Graph.Authentication` est nécessaire). Les modules MSOnline et AzureAD ont été retirés en 2025.
-- **Aucun identifiant de tenant dans Git** : les modèles CA utilisent des jetons (`{{EXCLUDE_GROUP}}`, `{{ADMIN_ROLES}}`…) résolus à l'exécution ; les rôles sont résolus par leur nom.
-- **Sûr par défaut** : le code n'active jamais une politique CA ; le groupe d'exclusion est *role-assignable*, donc seuls des admins privilégiés peuvent en changer les membres.
-- **Compromission d'AD ≠ compromission du tenant** : les rôles Entra privilégiés vont seulement à des comptes infonuagiques, et l'évaluation échoue si un compte synchronisé en détient un.
-- **Conformité adaptée aux VM** : les contrôles *Device Health Attestation* sont optionnels, car ils ne sont pas fiables sur une machine virtuelle.
+| Topic | Scripted version | Hand-built lab |
+|---|---|---|
+| Hybrid join SCP | Configured in the Entra Connect wizard (*Configure device options*), as described in the guide | The wizard could not sign in, so the SCP was created manually with PowerShell, following Microsoft's documented procedure |
+| Licensing | Group-based licensing on the synced `GG-ZT-AllStaff` group | Business Premium assigned directly to the pilot user to unblock Intune enrollment |
+| Conditional Access | Always created in Report-only; the code never enforces a policy | Report-only; enforcement is planned for phase 8 |
 
-## Organisation
+## Engineering choices
+
+- **Microsoft Graph only.** Every call goes through `Invoke-MgGraphRequest`, so only `Microsoft.Graph.Authentication` is needed. The MSOnline and AzureAD modules were retired in 2025.
+- **No tenant identifiers in Git.** The CA templates use tokens (`{{EXCLUDE_GROUP}}`, `{{ADMIN_ROLES}}`...) that are resolved at run time. Roles are resolved by display name.
+- **Safe by default.** The code never turns on a CA policy. The exclusion group is *role-assignable*, so only privileged admins can change its membership.
+- **An AD compromise must not become a tenant compromise.** Privileged Entra roles go only to cloud-only accounts, and the assessment fails if a synced account holds one.
+- **VM-friendly compliance.** *Device Health Attestation* settings are opt-in (`-IncludeHealthAttestation`) because they are not reliable on a virtual machine.
+
+## Layout
 
 ```
-config/          lab.config.psd1 (source unique de configuration), users.csv, conditional-access/*.json
-src/ZTLab/       module commun : configuration, journalisation, appels Graph, rôles et licences
+GUIDE-AUTOMATISE.md            full walkthrough of the scripted build (French)
+PSScriptAnalyzerSettings.psd1  lint rules used by CI
+config/          lab.config.psd1 (single source of configuration), users.csv, conditional-access/*.json
+src/ZTLab/       shared module: configuration, logging, Graph calls, roles and licenses
 scripts/         00-Host, 01-OnPrem, 02-Entra, 03-Intune, 04-Azure, 05-Validation
-infra/           azuredeploy.json (ARM), paramètres, kql/*.kql
-tests/           Pester : Repository (hors ligne, CI) + Tenant (tenant réel)
-evidence/        rapports générés sur les postes clients
-reports/         rapports de l'évaluation Zero Trust (non versionnés)
+infra/           azuredeploy.json (ARM), parameters, kql/*.kql
+tests/           Pester: Repository (offline, CI) + Tenant (live tenant)
+evidence/        reports generated on the client machines
+reports/         Zero Trust assessment reports (not committed)
 ```
 
-## Démarrage rapide
+## Quick start
 
-Toutes les commandes s'exécutent depuis ce dossier (`automation/`). Le guide complet, avec les réglages de portail et le dépannage : **[GUIDE-AUTOMATISE.md](GUIDE-AUTOMATISE.md)**.
+Run every command from this folder (`automation/`). The full walkthrough, with the portal settings and troubleshooting, is **[GUIDE-AUTOMATISE.md](GUIDE-AUTOMATISE.md)** (written in French).
 
 ```powershell
-# Poste d'administration (PowerShell 7)
+# Admin workstation (PowerShell 7)
 .\scripts\00-Host\Install-LabPrerequisites.ps1
-# modifier config\lab.config.psd1 (TenantDomain / UpnSuffix)
+# edit config\lab.config.psd1 (TenantDomain / UpnSuffix)
 
-# DC01 (Windows PowerShell 5.1, administrateur)
-.\scripts\01-OnPrem\01-Initialize-DC.ps1           # deux fois (renommage, puis forêt)
+# DC01 (Windows PowerShell 5.1, as Administrator)
+.\scripts\01-OnPrem\01-Initialize-DC.ps1           # run twice (rename, then forest)
 .\scripts\01-OnPrem\02-New-ADTieredStructure.ps1
 .\scripts\01-OnPrem\03-Set-ADSecurityBaseline.ps1
-.\scripts\01-OnPrem\04-Set-HybridIdentityPrereqs.ps1   # puis installer Entra Connect Sync (voir le guide)
+.\scripts\01-OnPrem\04-Set-HybridIdentityPrereqs.ps1   # then install Entra Connect Sync (see the guide)
 
-# Nuage (PowerShell 7)
+# Cloud (PowerShell 7)
 Import-Module .\src\ZTLab\ZTLab.psd1; Connect-ZTLab
-.\scripts\04-Azure\30-Deploy-Monitoring.ps1 -AlertEmail <courriel>
+.\scripts\04-Azure\30-Deploy-Monitoring.ps1 -AlertEmail <email>
 .\scripts\05-Validation\40-Invoke-ZeroTrustAssessment.ps1 -Label before
 .\scripts\02-Entra\11-New-EmergencyAccess.ps1
 .\scripts\02-Entra\12-New-EntraGroups.ps1
@@ -67,3 +80,19 @@ Import-Module .\src\ZTLab\ZTLab.psd1; Connect-ZTLab
 .\scripts\05-Validation\40-Invoke-ZeroTrustAssessment.ps1 -Label after
 .\scripts\03-Intune\21-Export-ZTLabConfig.ps1
 ```
+
+## Continuous integration
+
+The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `main` and on every pull request:
+
+| Step | What it checks |
+|---|---|
+| PSScriptAnalyzer | Lints all of `automation/` with [`PSScriptAnalyzerSettings.psd1`](PSScriptAnalyzerSettings.psd1); the build fails on any error-severity finding |
+| Pester (offline) | Runs [`tests/Repository.Tests.ps1`](tests/Repository.Tests.ps1) and publishes the results as a build artifact |
+| ARM template | Checks the syntax of [`infra/azuredeploy.json`](infra/azuredeploy.json) (Bicep decompile) |
+
+[`tests/Tenant.Tests.ps1`](tests/Tenant.Tests.ps1) needs a live tenant connection, so CI does not run it.
+
+---
+
+[← Back to README](../README.md)

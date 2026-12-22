@@ -74,7 +74,7 @@
 
     # ----------------------------------------------------------------- Intune
     Intune = @{
-        MinimumOsVersion = '10.0.22631'               # Windows 11 23H2
+        MinimumOsVersion = '10.0.26100.0'             # Windows 11 24H2 (23H2 is out of support)
         FilterName       = 'FLT-Windows11-Corporate'
         CompliancePolicy = 'CP-Win11-Baseline'
     }

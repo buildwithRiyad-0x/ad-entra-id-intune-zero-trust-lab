@@ -1,6 +1,6 @@
 # Guide de la version scriptée (≈ 4 h 30)
 
-> **Version bonus.** Le lab présenté dans ce dépôt a été construit **à la main**, dans les portails : voir le [guide étape par étape](../docs/01-guide-etape-par-etape.md).
+> **Version bonus.** Le lab présenté dans ce dépôt a été construit **à la main**, dans les portails : voir le [guide étape par étape](../docs/fr/guide-etape-par-etape.md).
 > Ce guide décrit comment reconstruire le même environnement avec les scripts PowerShell du dossier `automation/`.
 > Les scripts passent les tests hors ligne (syntaxe, tests Pester, validation du modèle ARM), mais ils n'ont pas encore été exécutés de bout en bout sur un tenant.
 >

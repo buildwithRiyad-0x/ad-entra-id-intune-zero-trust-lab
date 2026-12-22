@@ -1,122 +1,179 @@
-# Lab Zero Trust : Active Directory · Microsoft Entra ID · Intune
+# Hybrid Zero Trust Lab: Active Directory · Microsoft Entra ID · Intune · Azure Monitor
 
-🇬🇧 [English version](README.en.md)
+**A hybrid Microsoft identity and endpoint environment, built by hand and documented end to end: on-premises Active Directory synced to Microsoft Entra ID, Zero Trust access controls, an Intune-managed Windows 11 workstation, and Azure Monitor detection.**
 
-**Statut :** 🚧 en cours — étapes 1 à 4 terminées sur 8 (voir [Avancement](#avancement)).
+**Riyad Trii** · Microsoft identity and endpoint administrator (Entra ID, Intune, Active Directory, Azure, PowerShell) · bilingual French / English · open to Identity, Endpoint (Intune), Microsoft 365 and Azure administrator roles. <!-- LinkedIn: add profile link -->
 
----
+[![CI](https://github.com/buildwithRiyad-0x/ad-entra-id-intune-zero-trust-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/buildwithRiyad-0x/ad-entra-id-intune-zero-trust-lab/actions/workflows/ci.yml)
+[![Status](https://img.shields.io/badge/status-phases%200--5%20done%20%C2%B7%20phase%206%20in%20progress-blue)](#status)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-## En 30 secondes
+🇫🇷 [Version française](README.fr.md)
 
-J'ai construit **seul et entièrement à la main** une version miniature de l'informatique d'une entreprise :
-un serveur qui gère les comptes des employés dans les bureaux (**Active Directory**), relié au nuage de Microsoft (**Microsoft Entra ID**).
+**Status:** Active Directory, hybrid identity, Zero Trust policies, Intune and monitoring are built (phases 0-5 ✅). The Windows 11 PC is hybrid joined and managed by Intune; its last compliance fix is in progress (phase 6 🔄). Enforcement and the live demo are planned (phase 8 ⏳). Conditional Access runs in **Report-only** until then.
 
-Je l'ai ensuite sécurisé selon l'approche **Zero Trust** (« ne jamais faire confiance, toujours vérifier ») :
-personne n'est digne de confiance par défaut, et chaque connexion est vérifiée : **qui** se connecte, **depuis quel appareil**, **d'où**, et avec **quel niveau de risque**.
-
-**Les problèmes réels que ce lab règle :**
-
-| Risque pour une entreprise | Ce que j'ai mis en place |
-|---|---|
-| Un mot de passe volé suffit pour entrer | Authentification multifacteur (MFA) et règles d'accès conditionnel |
-| Hameçonnage des administrateurs | Clés d'accès (passkeys) résistantes à l'hameçonnage ; SMS désactivé |
-| Comptes administrateurs trop puissants en permanence | Droits d'administration **temporaires**, demandés et approuvés (PIM) |
-| Une attaque ne se voit pas | Journaux centralisés et **alerte automatique**, testée |
-| Une mauvaise règle bloque tout le monde | Comptes d'urgence et règles testées en **mode simulation** avant activation |
-
-**Mots-clés :** Active Directory · GPO · DNS · Microsoft Entra ID · Entra Connect · Accès conditionnel · MFA · PIM · Identity Protection ·
-Azure (Log Analytics, KQL, Azure Policy) · Microsoft Intune *(en cours)* · PowerShell · VMware
+[In 30 seconds](#in-30-seconds) · [What this lab proves](#what-this-lab-proves) · [Evidence](#featured-evidence) · [Status](#status) · [Troubleshooting](#real-troubleshooting) · [Decisions](#key-design-decisions) · [Skills](#skills-demonstrated) · [Docs](#documentation-map)
 
 ---
 
-## Avancement
+![Architecture diagram: DC01 (Active Directory, Entra Connect Sync) and CL01 (Windows 11) on premises, Microsoft Entra ID, Microsoft Intune and Azure Monitor in the cloud](docs/architecture/architecture-diagram.png)
 
-| Étape | Contenu | État |
+*Target architecture: the end state after phase 8 (CL01 compliant, Conditional Access enforced). What is done today is in the [status table](#status).*
+
+---
+
+## In 30 seconds
+
+I built a small company's IT environment from scratch, **by hand** in the Microsoft admin portals and Windows consoles (ADUC, GPMC, Entra Connect, Entra admin center, Intune admin center, Azure portal):
+
+- an on-premises **Active Directory** domain with a tiered administration model, synchronized to **Microsoft Entra ID**;
+- a **Windows 11** workstation taken from domain join to **Microsoft Entra hybrid join** to **Intune** management;
+- **Zero Trust** access controls: every sign-in is checked for *who*, *from which device*, *from where* and *at what risk*;
+- **Azure Monitor** collecting the sign-in and audit logs, with a KQL alert that fired for real.
+
+**Why it matters to an employer:** many organizations run this hybrid setup (on-premises AD synced to Entra ID, devices moving to Intune). This lab shows I can build it, secure it, troubleshoot it from error codes, and document it so someone else can review it.
+
+| Business risk | Control in this lab | Evidence |
 |---|---|---|
-| 1 | **Active Directory** sur site : comptes, groupes, unités d'organisation, stratégies de groupe | ✅ Terminé |
-| 2 | **Surveillance Azure** : centralisation des journaux, règles de gouvernance, budget | ✅ Terminé |
-| 3 | **Identité hybride** : synchronisation d'Active Directory vers le nuage (Entra Connect) | ✅ Terminé |
-| 4 | **Zero Trust** : MFA, accès conditionnel, droits admin temporaires (PIM), alertes | ✅ Terminé |
-| 5 | **Intune** : gestion et conformité des postes de travail | 🚧 En cours |
-| 6 | Poste **Windows 11** relié à la fois au domaine et au nuage (jonction hybride) | ⏳ À venir |
-| 7 | *(Bonus)* Poste Windows 11 100 % infonuagique | ⏳ À venir |
-| 8 | Activation des règles, démonstration et preuves finales | ⏳ À venir |
+| One stolen password is enough to get in | MFA for all users (CA002), legacy authentication blocked (CA001) | [CA policies](docs/screenshots/06-conditional-access-policies.png) |
+| Administrators get phished | Phishing-resistant MFA for admins (CA003), passkeys (FIDO2); SMS and voice call off | [Auth methods](docs/screenshots/05-authentication-methods.png) |
+| Admin accounts with standing privileges | PIM: eligible roles, Global Admin activation limited to 2 h with MFA, justification and approval | [PIM settings](docs/screenshots/08-pim-global-admin-settings.png) |
+| An AD breach spreads to the cloud | Tiered AD administration; admin accounts never synced; Entra roles only on cloud-only accounts | [OU tree](docs/screenshots/01-ad-tiered-ou-structure.png) · [Users](docs/screenshots/04-synced-users.png) |
+| Unmanaged devices reach company data | Intune compliance policy + CA007: compliant **or** hybrid-joined Windows device (Report-only; *compliant only* is the stricter option) | [Compliance policy](docs/screenshots/14-intune-compliance-policy.png) |
+| Lost laptop, lateral movement, ransomware techniques | BitLocker XTS-AES 256 (CL01 re-encryption 🔄), Windows LAPS (unique local admin password per PC), 8 ASR rules | [Intune guide](docs/guide/05-intune.md) |
+| An attack goes unnoticed | Entra logs in Log Analytics; Sev 0 alert on any break-glass sign-in, fired and triaged | [Alert fired](docs/screenshots/12-break-glass-alert-fired.png) |
+| A bad policy locks everyone out | Report-only first, What If, two break-glass accounts excluded from every policy | [What If](docs/screenshots/07-what-if-break-glass-excluded.png) |
+
+> All 9 Conditional Access policies are in **Report-only**: evaluated and logged, not enforced yet. Enforcement is [phase 8](docs/guide/08-validation-and-demo.md) (planned).
 
 ---
 
-## Comment c'est construit
+## What this lab proves
 
-```mermaid
-flowchart LR
-  subgraph SITE["Sur site (VMware)"]
-    DC01["DC01 - Windows Server 2022<br/>Active Directory, DNS, GPO<br/>Entra Connect"]
-    CL01["CL01 - Windows 11<br/>(à venir)"]:::avenir
-  end
-  subgraph CLOUD["Nuage Microsoft"]
-    ENTRA["Microsoft Entra ID<br/>MFA, accès conditionnel, PIM"]
-    INTUNE["Microsoft Intune<br/>(en cours)"]:::avenir
-    LAW["Azure Log Analytics<br/>journaux, KQL, alertes"]
-  end
-  DC01 -->|synchronise comptes et groupes| ENTRA
-  ENTRA -->|journaux de connexion et d'audit| LAW
-  CL01 -.->|jonction hybride| ENTRA
-  CL01 -.->|inscription| INTUNE
-  INTUNE -.->|état de conformité| ENTRA
-  classDef avenir stroke-dasharray: 5 5
-```
+What the risk table does not show:
 
-*Traits pleins : en place. Pointillés : à venir.*
+- **Active Directory with a tiered admin model:** Tier 0/1/2 OUs and admin accounts, AGDLP, a Tier 0 fine-grained password policy (20 characters minimum), and GPOs for Intune auto-enrollment and hardening (LLMNR off, Script Block Logging). → [OU tree](docs/screenshots/01-ad-tiered-ou-structure.png) · [GPOs](docs/screenshots/02-gpo-linked-to-workstations.png)
+- **A real device journey:** CL01 went from domain join to Microsoft Entra hybrid join (device key in the TPM, Primary Refresh Token issued) to Intune enrollment through Group Policy. → [dsregcmd](docs/screenshots/15-cl01-hybrid-join-dsregcmd.png) · [Entra device](docs/screenshots/16-cl01-entra-hybrid-joined.png)
+- **Self-review before enforcement:** reviewing my own evidence caught and fixed 6 real misconfigurations before any policy was enforced. → [Troubleshooting](docs/troubleshooting.md)
+- **Measured posture:** Identity Secure Score baseline of **57.20 %** recorded before enforcement, with the open quick wins listed. → [Secure Score](docs/screenshots/13-identity-secure-score-baseline.png)
 
-### Ce que j'ai réalisé
+---
 
-| Domaine | Réalisé | Pourquoi c'est important |
+## Featured evidence
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/07-what-if-break-glass-excluded.png"><img src="docs/screenshots/07-what-if-break-glass-excluded.png" alt="What If tool: the 9 Conditional Access policies do not apply to a break-glass account"></a>
+      <br><sub><b>What If:</b> none of the 9 policies applies to a break-glass account (8 excluded by group; CA006 targets a user action).</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/08-pim-global-admin-settings.png"><img src="docs/screenshots/08-pim-global-admin-settings.png" alt="PIM role settings for Global Administrator: 2 hours, MFA, justification, approval"></a>
+      <br><sub><b>PIM:</b> Global Administrator activation = 2 h max, MFA, justification and approval.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/11-kql-break-glass-signins.png"><img src="docs/screenshots/11-kql-break-glass-signins.png" alt="Log Analytics KQL query: break-glass sign-in attempts with result codes 50126 and 50055, Conditional Access notApplied"></a>
+      <br><sub><b>KQL:</b> break-glass sign-in attempts (50126, 50055), Conditional Access <code>notApplied</code>.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/15-cl01-hybrid-join-dsregcmd.png"><img src="docs/screenshots/15-cl01-hybrid-join-dsregcmd.png" alt="dsregcmd /status on CL01: AzureAdJoined YES, DomainJoined YES, TpmProtected YES, DeviceAuthStatus SUCCESS, AzureAdPrt YES"></a>
+      <br><sub><b>Hybrid join:</b> <code>dsregcmd /status</code> on CL01, device key in the TPM, PRT issued.</sub>
+    </td>
+  </tr>
+</table>
+
+All 16 redacted screenshots, with context for each: **[evidence gallery](docs/screenshots/README.md)**.
+
+---
+
+## Status
+
+| Phase | Scope | Status |
 |---|---|---|
-| **Active Directory** | Forêt `corp.zerotrust.internal`, unités d'organisation par service, **modèle d'administration par niveaux** (Tier 0/1/2), groupes selon la méthode AGDLP, délégation de la réinitialisation des mots de passe au soutien technique, politique de mots de passe renforcée pour les admins (FGPP), groupe *Protected Users*, corbeille AD, stratégies de groupe (inscription automatique à Intune, LLMNR désactivé, journalisation PowerShell) | La majorité des entreprises fonctionnent encore avec Active Directory. Le modèle par niveaux limite les dégâts si un compte est volé. |
-| **Identité hybride** | Entra Connect Sync avec synchronisation du hachage des mots de passe et réécriture vers AD, **filtrage par unité d'organisation** (les comptes qui contrôlent AD ne sont jamais envoyés dans le nuage), suffixe de connexion (UPN) routable | Un seul identifiant pour l'employé, partout. Si le nuage est compromis, l'attaquant ne peut pas remonter vers le domaine. |
-| **Zero Trust** | 2 comptes d'urgence (*break-glass*) exclus des règles, **exclusion prouvée** avec l'outil *What If* ; méthodes Authenticator, passkeys FIDO2 et passe d'accès temporaire, SMS désactivé ; **9 règles d'accès conditionnel** en mode simulation ; **PIM** : rôle *Global Administrator* limité à 2 h, avec MFA, justification et approbation ; Identity Protection | On protège l'accès à chaque connexion, et aucun administrateur ne garde de droits permanents. |
-| **Surveillance et gouvernance** | Espace Log Analytics, journaux Entra ID envoyés automatiquement, requêtes **KQL**, **alerte à chaque tentative de connexion d'un compte d'urgence** (testée et déclenchée), Azure Policy (ressources au Canada seulement), verrou anti-suppression, budget | On ne se contente pas de bloquer : on **détecte** et on **prouve**. |
+| 0 | [Preparation](docs/guide/README.md#phase-0-preparation): ISOs, tenant, trial licenses (Microsoft 365 Business Premium + Entra ID P2), VMs, snapshots | ✅ Done |
+| 1 | [On-premises Active Directory](docs/guide/01-active-directory.md): tiered OUs and admin accounts, AGDLP, FGPP, Protected Users, delegation, GPOs | ✅ Done |
+| 2 | [Azure monitoring and governance](docs/guide/02-azure-monitoring.md): Log Analytics, Entra diagnostic settings, Azure Policy, lock, budget, Sev 0 alert | ✅ Done |
+| 3 | [Hybrid identity](docs/guide/03-hybrid-identity.md): routable UPN suffix, Entra Connect Sync (PHS, writeback, OU filtering), hybrid join SCP | ✅ Done |
+| 4 | [Zero Trust identity](docs/guide/04-zero-trust-access.md): break-glass, authentication methods, 9 CA policies (Report-only), PIM, risk policies, Secure Score baseline | ✅ Done |
+| 5 | [Intune](docs/guide/05-intune.md): enrollment settings, assignment filter, compliance policy, update rings, BitLocker, Windows LAPS, ASR | ✅ Done (some items descoped) |
+| 6 | [CL01: domain join → hybrid join → Intune](docs/guide/06-cl01-hybrid-join-and-intune.md): joined, hybrid joined, enrolled; 8 of 9 compliance settings green. **Remaining:** BitLocker re-encryption with XTS-AES 256 → *Compliant*, proof of LAPS password and BitLocker key escrowed in Entra ID | 🔄 In progress |
+| 7 | Cloud-only Windows 11 device (CL02, Entra joined) | ✂️ Descoped |
+| 8 | [Enforcement and demo](docs/guide/08-validation-and-demo.md): CA from Report-only to On, unmanaged host blocked vs CL01 allowed, sign-in log proof, Secure Score "after" | ⏳ Planned |
 
-### Décisions clés
-
-- **Tester avant d'activer.** Les 9 règles d'accès conditionnel ont d'abord été déployées en *report-only* : elles sont évaluées et journalisées, sans bloquer personne.
-- **Ce qu'on retire en protection, on le compense en détection.** Les comptes d'urgence échappent aux règles, donc chaque tentative de connexion déclenche une alerte.
-- **Les comptes qui contrôlent Active Directory ne vont jamais dans le nuage.** Le filtrage par unité d'organisation les garde sur site.
-- **Zéro administrateur permanent.** Les rôles sensibles sont *éligibles* : on les active au besoin, pour une durée limitée.
-
-Toutes les justifications : [docs/02-choix-techniques.md](docs/02-choix-techniques.md)
+**Descoped on purpose** (✂️, not done): the cloud-only CL02 device (phase 7), separate antivirus and firewall endpoint security profiles, the settings-catalog hardening profile (`CFG-Win11-Hardening`), Group Policy analytics, and app deployment (Microsoft 365 Apps, Company Portal). They were cut to keep the lab focused on one complete path: hybrid identity → device trust → Conditional Access.
 
 ---
 
-## Preuves
+## Real troubleshooting
 
-Les captures d'écran sont ajoutées au fil des étapes, dans [docs/captures](docs/captures/README.md).
+Real incidents from this build, diagnosed from logs and error codes. Full write-ups with commands and lessons: **[docs/troubleshooting.md](docs/troubleshooting.md)**.
 
----
-
-## Pour aller plus loin
-
-| Document | Pour qui | Contenu |
+| Symptom | Root cause | Fix |
 |---|---|---|
-| [Guide étape par étape](docs/01-guide-etape-par-etape.md) | Technicien | Chaque étape du lab : où cliquer, quoi saisir, pourquoi, comment vérifier |
-| [Choix techniques](docs/02-choix-techniques.md) | Gestionnaire, technicien | Chaque décision : contexte, choix, raison, alternative écartée |
-| [Certifications MD-102 et AZ-104](docs/03-certifications-md102-az104.md) | Recruteur technique | Correspondance entre le lab et les compétences des certifications Microsoft *(en anglais)* |
-| [Version scriptée](automation/README.md) | Technicien | Bonus : le même lab automatisé en PowerShell et Microsoft Graph |
-
-## Organisation du dépôt
-
-```
-README.md             ← vous êtes ici
-docs/                 ← guide, choix techniques, certifications, captures
-automation/           ← version scriptée (PowerShell, modèles Azure, requêtes KQL, tests)
-```
+| Hybrid join fails at *discover*: `0x801c001d`, AD Configuration Test FAIL | The client could not read the SCP; the Entra Connect device wizard could not sign in | SCP created manually with PowerShell in the AD configuration partition → all DRS tests PASS |
+| Join phase error `0x801c03f3`, `error_missing_device` | Managed (PHS) domain: the computer object and its `userCertificate` were not synced yet | Checked the certificate, delta sync, re-ran `Automatic-Device-Join` → registered |
+| Intune auto-enrollment fails silently (no event 75/76) | Task result `0x80180018` = `MENROLL_E_USERLICENSE`: the user had no Intune license | License assigned, task re-run → enrolled (`gpresult` → `schtasks` → event log → task result) |
+| Compliance *Error* on encryption | Automatic device encryption used XTS-AES 128 during setup, before Intune policy; the cipher cannot change in place | `manage-bde -off C:`, then silent re-encryption with XTS-AES 256 by Intune (🔄 in progress) |
+| Evidence review before publishing | 6 misconfigurations, e.g. CA009 had no target resources, PIM approval had no approver | All 6 fixed before any policy was enforced |
 
 ---
 
-## À propos
+## Key design decisions
 
-**Riyad Trii** — Administrateur des identités et des postes de travail Microsoft : Entra ID, Intune, Active Directory, Azure, PowerShell.
-Expérience en environnement hybride dans le secteur public.
+Each decision is written as context → decision → reason → rejected alternative in **[docs/design-decisions.md](docs/design-decisions.md)**.
 
-<!-- LinkedIn : ajouter le lien du profil ici -->
+- **Report-only before enforcement.** Policies are evaluated and logged first, checked with What If and sign-in logs, then switched on in order (phase 8).
+- **Break-glass excluded, then watched.** Two cloud-only accounts in a role-assignable exclusion group; any sign-in raises a Sev 0 alert. What you remove in protection, you add back in detection.
+- **An AD compromise must not become a tenant compromise.** Admin tier OUs are not synced; privileged Entra roles go only to cloud-only accounts.
+- **Password Hash Sync, no PTA or AD FS.** No on-premises dependency for sign-in, leaked-credential detection, and SSO through the PRT on hybrid-joined devices (Seamless SSO disabled).
+- **Non-routable `.internal` forest, routable UPN suffix.** Reproduces the common `.local` migration case; without a routable UPN, Intune enrollment fails.
+- **Assignment filters and VM-aware compliance.** Endpoint security profiles target *All devices* + `FLT-Windows11-Corporate`; Device Health Attestation is off on VMs, but encryption is still required.
 
-> Environnement de laboratoire avec des utilisateurs fictifs. Aucune donnée réelle d'employeur ni de client. Non affilié à Microsoft.
+---
+
+## Skills demonstrated
+
+Aligned with **SC-300** (identity), **MD-102** (endpoint) and **AZ-104** (Azure). Full mapping: **[docs/skills-matrix.md](docs/skills-matrix.md)** · [MD-102 / AZ-104 detail](docs/certifications-md102-az104.md).
+
+| Area | Skills and keywords | Evidence |
+|---|---|---|
+| Active Directory | AD DS, DNS, OU design, tiered administration, AGDLP, FGPP, Protected Users, delegation, Group Policy | [01](docs/screenshots/01-ad-tiered-ou-structure.png) · [02](docs/screenshots/02-gpo-linked-to-workstations.png) |
+| Hybrid identity | Entra Connect Sync, PHS, password writeback, OU filtering, UPN suffix, SCP, hybrid join, PRT | [03](docs/screenshots/03-entra-connect-sync-health.png) · [04](docs/screenshots/04-synced-users.png) · [15](docs/screenshots/15-cl01-hybrid-join-dsregcmd.png) · [16](docs/screenshots/16-cl01-entra-hybrid-joined.png) |
+| Identity and access (SC-300) | Conditional Access, MFA, passkeys (FIDO2), TAP, named locations, What If, Identity Protection, break-glass | [05](docs/screenshots/05-authentication-methods.png) · [06](docs/screenshots/06-conditional-access-policies.png) · [07](docs/screenshots/07-what-if-break-glass-excluded.png) |
+| Privileged access (SC-300) | PIM eligible assignments, activation settings, approval workflow, least privilege | [08](docs/screenshots/08-pim-global-admin-settings.png) · [09](docs/screenshots/09-pim-eligible-admin-roles.png) · [10](docs/screenshots/10-pim-break-glass-permanent.png) |
+| Endpoint management (MD-102) | GPO auto-enrollment, compliance policies, assignment filters, update rings, BitLocker, Windows LAPS, ASR | [14](docs/screenshots/14-intune-compliance-policy.png) · [Intune guide](docs/guide/05-intune.md) |
+| Azure administration (AZ-104) | Resource groups, tags, Azure Policy, resource locks, budgets, diagnostic settings, action groups | [Monitoring guide](docs/guide/02-azure-monitoring.md) |
+| Monitoring and detection | Log Analytics, KQL, scheduled log alerts, alert triage | [11](docs/screenshots/11-kql-break-glass-signins.png) · [12](docs/screenshots/12-break-glass-alert-fired.png) · [13](docs/screenshots/13-identity-secure-score-baseline.png) |
+| Troubleshooting | `dsregcmd`, Event Viewer, `schtasks`, `gpresult`, `manage-bde`, Entra and MDM error codes | [Troubleshooting](docs/troubleshooting.md) |
+| Automation (bonus) | PowerShell, Microsoft Graph, ARM templates, Pester, PSScriptAnalyzer, GitHub Actions | [automation/](automation/README.md) |
+
+---
+
+## Documentation map
+
+| Document | For whom | What you get |
+|---|---|---|
+| [Build guide](docs/guide/README.md) | Technical interviewers, engineers | Phase by phase: where to click, what to set, why, how to verify |
+| [Design decisions](docs/design-decisions.md) | Architects, interviewers | Each choice with its reason, trade-off and rejected alternative |
+| [Troubleshooting](docs/troubleshooting.md) | Support and operations leads | Real incidents: symptom, diagnosis, root cause, fix, lesson |
+| [Skills matrix](docs/skills-matrix.md) | Recruiters, hiring managers | Skills → evidence → certification objectives |
+| [Evidence gallery](docs/screenshots/README.md) | Everyone | 16 redacted screenshots, each with context |
+| [MD-102 / AZ-104 mapping](docs/certifications-md102-az104.md) | Technical recruiters | Lab artifacts mapped to the official skill outlines |
+| [Scripted version](automation/README.md) | Engineers | Bonus: PowerShell, Microsoft Graph and ARM version of the lab. Passes offline CI; **not run end to end on a tenant** |
+| [docs/fr/](docs/fr/guide-etape-par-etape.md) | French readers | The original French step-by-step guide and [design decisions](docs/fr/choix-techniques.md) |
+
+---
+
+## Tech stack
+
+Windows Server 2022 · AD DS · DNS · Group Policy · Microsoft Entra Connect Sync · Microsoft Entra ID P2 (Conditional Access, PIM, Identity Protection) · Microsoft Intune · Windows 11 Pro 26H2 (vTPM) · Azure Monitor · Log Analytics · KQL · Azure Policy · PowerShell · VMware Workstation Pro 17 · GitHub Actions
+
+---
+
+## About
+
+**Riyad Trii**, Microsoft identity and endpoint administrator: Entra ID, Intune, Active Directory, Azure, PowerShell. Hands-on experience in a hybrid environment in the public sector. Bilingual French and English.
+
+> **Disclaimer:** lab environment built in November-December 2026 with fictitious users. No employer or customer data. Tenant identifiers are redacted. Not affiliated with or endorsed by Microsoft.

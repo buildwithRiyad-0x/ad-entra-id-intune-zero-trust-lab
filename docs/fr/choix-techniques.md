@@ -1,6 +1,6 @@
 # Choix techniques — pourquoi chaque décision
 
-[← Retour à l'accueil](../README.md)
+[← Retour à l'accueil](../../README.fr.md) · [English version (design decisions)](../design-decisions.md)
 
 Chaque décision est formulée comme en revue d'architecture : **contexte → décision → raison → alternative écartée**.
 C'est aussi la meilleure préparation aux questions d'entrevue.
